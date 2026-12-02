@@ -99,28 +99,33 @@ decide() { # decide plan|apply
   ' "$1"
 }
 
+# copy_sqlite <container> <database> <destination on the host>: a consistent
+# copy, even while in use. Written next to the database (a mounted folder:
+# docker cp cannot read /tmp, a tmpfs in the read-only containers).
+copy_sqlite() {
+  local c=$1 db=$2 dest=$3 tmp
+  tmp="$(dirname "$db")/.migrate-backup.db"
+  docker exec "$c" node -e "
+    const Database = require('better-sqlite3');
+    const db = new Database('$db', { fileMustExist: true });
+    db.backup('$tmp').then(() => db.close(), (e) => { console.error(e.message); process.exit(1); });
+  "
+  docker cp "$c:$tmp" "$dest"
+  docker exec "$c" rm -f "$tmp"
+}
+
 backup_apps() {
   local stamp app
   stamp="$(date +%Y-%m-%dT%H-%M-%S)"
   mkdir -p "$BACKUPS"
   for app in "${SQLITE_APPS[@]}"; do
     running "${SQLITE_CONTAINER[$app]}" || continue
-    docker exec "${SQLITE_CONTAINER[$app]}" node -e "
-      const Database = require('better-sqlite3');
-      const db = new Database('${SQLITE_DB[$app]}', { fileMustExist: true });
-      db.backup('/tmp/$app.db').then(() => db.close());
-    "
-    docker cp "${SQLITE_CONTAINER[$app]}:/tmp/$app.db" "$BACKUPS/$app-$stamp.db"
-    docker exec "${SQLITE_CONTAINER[$app]}" rm -f "/tmp/$app.db"
+    copy_sqlite "${SQLITE_CONTAINER[$app]}" "${SQLITE_DB[$app]}" "$BACKUPS/$app-$stamp.db"
   done
   if running "$MUSIC_DB"; then
     docker exec "$MUSIC_DB" pg_dump -U music -d music --no-owner | gzip > "$BACKUPS/music-$stamp.sql.gz"
   fi
-  docker exec "$AUTH" node -e "
-    const Database = require('better-sqlite3');
-    const db = new Database('/app/data/auth.db', { fileMustExist: true });
-    db.backup('/tmp/auth.db').then(() => db.close());
-  " && docker cp "$AUTH:/tmp/auth.db" "$BACKUPS/auth-$stamp.db" && docker exec "$AUTH" rm -f /tmp/auth.db
+  copy_sqlite "$AUTH" /app/data/auth.db "$BACKUPS/auth-$stamp.db"
   log "Sauvegardes : $BACKUPS/*-$stamp.*"
 }
 

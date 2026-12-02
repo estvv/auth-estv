@@ -39,7 +39,15 @@ docker exec auth-backend-estv node dist/scripts/users.js list | reset <u> | gran
 
 Un mot de passe généré (création, réinitialisation) doit être changé à la première connexion.
 
-Reprendre les comptes existants de piano, learn et music (une fois, sur le VPS) : `deploy/import-accounts.sh`. Les mots de passe sont gardés.
+Reprendre les comptes existants de piano, learn et music (une fois, sur le VPS), en deux temps :
+
+```bash
+deploy/migrate-accounts.sh plan    # écrit ~/estv-accounts.tsv : chaque compte de chaque app
+nano ~/estv-accounts.tsv           # dernière colonne : le compte estv (même nom = même personne)
+deploy/migrate-accounts.sh apply   # sauvegarde, renomme dans les apps si besoin, crée les comptes
+```
+
+Les mots de passe sont gardés (pour un compte fusionné : celui de la première ligne). Un nom différent dans la dernière colonne renomme aussi le compte dans l'app, qui retrouve ainsi ses données. Sauvegardes dans `~/estv-accounts-backups/`. Relancer ne refait que ce qui manque.
 
 ## Dev
 

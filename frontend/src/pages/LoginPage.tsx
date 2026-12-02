@@ -56,13 +56,6 @@ export function LoginPage({ session }: { session: Session }) {
     return (
       <Card
         title={denied ? 'Accès refusé' : 'Connecté'}
-        subtitle={
-          denied ? (
-            <>Ton compte <b>{user.username}</b> n’a pas accès à {next ? <b>{hostOf(next)}</b> : 'cette app'}. Demande à l’admin, ou change de compte.</>
-          ) : (
-            <>Tu dois d’abord choisir un nouveau mot de passe.</>
-          )
-        }
       >
         <div className="space-y-3">
           {user.must_change_password ? (
@@ -81,7 +74,6 @@ export function LoginPage({ session }: { session: Session }) {
   return (
     <Card
       title="Connexion"
-      subtitle={next ? <>pour continuer sur <b>{hostOf(next)}</b>. Un seul compte pour toutes les apps estv.</> : 'Un seul compte pour toutes les apps estv. Les comptes sont créés par l’admin.'}
     >
       <form onSubmit={submit} className="space-y-3">
         <input

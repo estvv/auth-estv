@@ -1,0 +1,66 @@
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+    container_name: auth-backend-estv
+    expose:
+      - "8080"
+    # The apps' backends ask it /internal/session on this network.
+    networks:
+      - caddy_net
+    volumes:
+      - ./data:/app/data
+    environment:
+      - NODE_ENV=production
+      - APP_COMMIT=${APP_COMMIT:-}
+      - PORT=8080
+      - DB_PATH=/app/data/auth.db
+      - COOKIE_DOMAIN=${COOKIE_DOMAIN:-estv.fr}
+      - COOKIE_SECURE=${COOKIE_SECURE:-1}
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    deploy:
+      resources:
+        limits:
+          memory: 192M
+          cpus: '0.5'
+        reservations:
+          memory: 64M
+          cpus: '0.1'
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:8080/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile.frontend
+    container_name: auth-frontend-estv
+    expose:
+      - "80"
+    networks:
+      - caddy_net
+    depends_on:
+      - backend
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    deploy:
+      resources:
+        limits:
+          memory: 64M
+          cpus: '0.25'
+
+networks:
+  caddy_net:
+    external: true

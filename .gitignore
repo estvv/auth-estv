@@ -1,0 +1,16 @@
+# >>> estv: shared block, edit it in vps-manager-estv/templates/gitignore
+node_modules/
+dist/
+*.tsbuildinfo
+*.log
+.env
+.env.*
+!.env.example
+/data/
+/backups/
+/Makefile
+docker-compose.override.yml
+.DS_Store
+.vscode/
+.idea/
+# <<< estv
